@@ -289,8 +289,9 @@ describe("trash and restore", () => {
     expect(await db.blobs.count()).toBe(0);
     expect(await db.folders.get(keep.id)).toBeDefined();
     const ops = await db.outbox.toArray();
-    expect(ops.every((o) => o.entity_id === keep.id || o.kind === "rpc" && o.fn === "purge_trash_root")).toBe(true);
-    expect(ops.find((o) => o.kind === "rpc")).toMatchObject({ fn: "purge_trash_root", args: { p_root: f.id } });
+    expect(ops.every((o) => o.entity_id === keep.id || (o.kind === "rpc" && (o.fn === "trash_folder" || o.fn === "purge_trash_root")))).toBe(true);
+    expect(ops.filter((o) => o.kind === "rpc").map((o) => (o.kind === "rpc" ? o.fn : ""))).toEqual(["trash_folder", "purge_trash_root"]);
+    expect(ops.find((o) => o.kind === "rpc" && o.fn === "purge_trash_root")).toMatchObject({ args: { p_root: f.id } });
   });
 
   it("refuses to purge something that isn't a Trash entry", async () => {

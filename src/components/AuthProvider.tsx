@@ -17,6 +17,8 @@ interface AuthContextValue {
   state: AuthState;
   signIn(email: string, password: string): Promise<string | null>;
   signOut(): Promise<void>;
+  /** Show the sign-in form again without discarding this device's local data. */
+  requestReauth(): void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -98,7 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: "signed_out" });
   }, [state]);
 
-  const value = useMemo(() => ({ state, signIn, signOut }), [state, signIn, signOut]);
+  const requestReauth = useCallback(() => setState({ status: "signed_out" }), []);
+  const value = useMemo(() => ({ state, signIn, signOut, requestReauth }), [state, signIn, signOut, requestReauth]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

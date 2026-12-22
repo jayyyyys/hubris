@@ -3,12 +3,23 @@
 A personal, single-user notes app: yellow notepages in a horizontal workspace, offline-first,
 with Markdown as the portable format so your notes never depend on this app.
 
-> **Status: foundation (Phase 3).** The database, local-first store, retention job, sign-in and
-> PWA shell are built and tested. The notepage workspace, editor, templates, Markdown
-> import/export, sync engine and version history are the next build steps.
+> **Status: core workspace (Phase 4, steps 1-3).** Folders, notepages, the horizontal workspace,
+> a basic rich-text editor, Trash, dashboard, offline storage and the sync engine are built.
+> The editor toolbar, templates, drag-to-reorder and swipe gestures, Markdown import/export,
+> version history and attachments are not built yet.
 > See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) for exactly what is done, tested and outstanding.
 
 ## What works today
+
+- Folders: create, rename, colour, single-emoji icon, nest to any depth, move (cycle-proof), delete to Trash.
+- Notepages: yellow ruled pages in a horizontal workspace (one page with neighbours peeking on phones,
+  several side by side on desktop), automatic titles from the first line, manual titles that stick,
+  Active/Completed toggle, move between folders, move to Trash.
+- Editor (TipTap): headings, bold, italic, strike, code, lists, quotes, rules, with Markdown shortcuts.
+- Trash: restore exact hierarchy, "Recovered" fallback, permanent delete with confirmation, 120-day retention.
+- Dashboard: real counts, folder overview, notepages sorted by modified / newest / oldest.
+- Offline-first: everything works from the device; changes are queued and synced when online
+  (push, pull, per-field merge, both-versions-kept on text conflicts, status indicator, manual retry).
 
 - Email + password sign-in against Supabase (sign-ups disabled once your account exists).
 - A local IndexedDB database per account, with folders, notes, trash/restore/purge, manual
@@ -74,6 +85,7 @@ separate from Safari tabs, so sign in again there even if you already did in Saf
 | `npm run dev` / `build` / `start` | Next.js |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit tests (Vitest + fake-indexeddb) |
+| `npm run test:e2e` | Real-browser checks (headless Chromium) against a production build: start it first with `npm run build && npm start -- -p 3111` |
 | `npm run test:db` | Applies the migration to a throwaway local Postgres and runs the SQL tests (needs PostgreSQL installed locally, run as root/with the `postgres` OS user) |
 
 ## Data ownership and backups

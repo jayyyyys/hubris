@@ -2,7 +2,8 @@
 
 import { AuthProvider, useAuth } from "./AuthProvider";
 import { LoginForm } from "./LoginForm";
-import { WorkspaceStatus } from "./WorkspaceStatus";
+import { AppShell } from "./AppShell";
+import { WorkspaceProvider } from "./WorkspaceProvider";
 
 function Gate() {
   const { state } = useAuth();
@@ -25,7 +26,11 @@ function Gate() {
     case "signed_out":
       return <LoginForm />;
     case "signed_in":
-      return <WorkspaceStatus userId={state.userId} email={state.email} offlineOnly={state.offlineOnly} />;
+      return (
+        <WorkspaceProvider key={state.userId} userId={state.userId} email={state.email} offlineOnly={state.offlineOnly}>
+          <AppShell />
+        </WorkspaceProvider>
+      );
   }
 }
 

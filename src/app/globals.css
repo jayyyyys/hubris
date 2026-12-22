@@ -107,3 +107,86 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* ---- Notepage sheets -------------------------------------------------------------------- */
+.sheet {
+  position: relative;
+  background-color: var(--color-paper);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(60 50 0 / 0.14), 0 6px 20px rgb(60 50 0 / 0.1);
+  overflow: hidden;
+}
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 2.75rem;
+  width: 1px;
+  background: var(--color-margin);
+  opacity: 0.75;
+  pointer-events: none;
+  z-index: 1;
+}
+.sheet-flat::before { display: none; }
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom, transparent 0, transparent calc(var(--line) - 1px),
+    var(--color-rule) calc(var(--line) - 1px), var(--color-rule) var(--line));
+}
+/* Lines travel with the text when a long note scrolls. */
+.ruled-local { background-attachment: local; }
+
+/* The editor: every block uses the 28px line grid so text sits on the rules. */
+.note-editor {
+  min-height: 100%;
+  padding: 0 1.25rem 3.5rem 3.5rem;
+  outline: none;
+  font-size: 17px;
+  line-height: var(--line);
+  overflow-wrap: anywhere;
+}
+.note-editor > * { margin: 0; }
+.note-editor h1, .note-editor h2, .note-editor h3 { line-height: var(--line); font-weight: 700; }
+.note-editor h1 { font-size: 24px; }
+.note-editor h2 { font-size: 20px; }
+.note-editor h3 { font-size: 17px; }
+.note-editor ul, .note-editor ol { padding-left: 1.4rem; }
+.note-editor li > p { margin: 0; }
+.note-editor blockquote { margin: 0; padding-left: 0.9rem; border-left: 3px solid var(--color-margin); color: var(--color-ink-soft); }
+.note-editor code { font-size: 0.92em; background: rgb(0 0 0 / 0.06); border-radius: 4px; padding: 0 0.25rem; }
+.note-editor pre { margin: 0; padding: 0 0.6rem; background: rgb(0 0 0 / 0.06); border-radius: 6px; overflow-x: auto; }
+.note-editor hr { border: 0; border-top: 1px solid var(--color-ink-soft); margin: calc(var(--line) / 2) 0; }
+.note-editor a { color: var(--color-ink); text-decoration: underline; }
+
+/* Horizontal workspace: a consistent card width, neighbours peeking in at the edges. */
+.workspace-wrap { container-type: inline-size; }
+.workspace {
+  /* cqw = the workspace's own width, so the card size doesn't depend on its padding. */
+  --card-w: min(calc(100cqw - 3.25rem), 26rem);
+  display: flex;
+  gap: 0.9rem;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem calc((100cqw - var(--card-w)) / 2) 1rem;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: calc((100cqw - var(--card-w)) / 2);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.workspace::-webkit-scrollbar { display: none; }
+@media (pointer: fine) {
+  .workspace { scroll-snap-type: x proximity; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; }
+}
+.workspace > .note-card { flex: 0 0 var(--card-w); scroll-snap-align: center; }
+@media (pointer: fine) { .workspace > .note-card { scroll-snap-align: start; } }
+.note-card { transition: opacity 160ms ease, transform 160ms ease; }
+.note-card[data-focused="false"] { opacity: 0.82; transform: scale(0.985); }
+
+.note-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  pointer-events: none;
+}

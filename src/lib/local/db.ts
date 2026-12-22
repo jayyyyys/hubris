@@ -25,8 +25,9 @@ export class NotepadDB extends Dexie {
   outbox!: Table<OutboxOp, number>;
   meta!: Table<MetaRow, string>;
 
-  constructor(userId: string) {
-    super(`notepad:${userId}`);
+  /** `slot` separates several simulated devices of one account in tests; leave empty in the app. */
+  constructor(userId: string, slot = "") {
+    super(`notepad:${userId}${slot}`);
     this.version(1).stores({
       folders: "id, parent_id, deleted_root_id, deleted_at",
       notes: "id, folder_id, status, deleted_root_id, deleted_at, updated_at",
@@ -40,8 +41,8 @@ export class NotepadDB extends Dexie {
   }
 }
 
-export function openLocalDb(userId: string): NotepadDB {
-  return new NotepadDB(userId);
+export function openLocalDb(userId: string, slot = ""): NotepadDB {
+  return new NotepadDB(userId, slot);
 }
 
 export async function deleteLocalDb(userId: string): Promise<void> {

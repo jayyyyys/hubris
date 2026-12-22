@@ -18,6 +18,8 @@ export class DomainError extends Error {
 export interface RepoDeps {
   now?: () => Date;
   newId?: () => string;
+  /** Called after every successful local write (the sync engine uses it to schedule a push). */
+  onWrite?: () => void;
 }
 
 export interface TrashEntry {
@@ -48,8 +50,10 @@ function graphemeCount(s: string): number {
 export class Repo {
   private readonly nowFn: () => Date;
   private readonly newId: () => string;
+  private readonly onWrite: (() => void) | undefined;
 
   constructor(readonly db: NotepadDB, readonly userId: string, deps: RepoDeps = {}) {
+    this.onWrite = deps.onWrite;
     this.nowFn = deps.now ?? (() => new Date());
     this.newId = deps.newId ?? (() => crypto.randomUUID());
   }
@@ -61,11 +65,13 @@ export class Repo {
   private async tx<T>(fn: () => Promise<T>): Promise<T> {
     const d = this.db;
     try {
-      return await d.transaction(
+      const result = await d.transaction(
         "rw",
         [d.folders, d.notes, d.note_versions, d.attachments, d.blobs, d.outbox, d.meta],
         fn,
       );
+      this.onWrite?.();
+      return result;
     } catch (e) {
       if (isQuotaError(e)) throw new LocalStorageFullError();
       throw e;
@@ -295,8 +301,9 @@ export class Repo {
       await this.db.note_versions.where("note_id").anyOf(noteIds).delete();
       await this.db.notes.bulkDelete(noteIds);
       await this.db.folders.bulkDelete(folders.map((f) => f.id));
-      // Unsent changes to rows that no longer exist would only fail on the server.
-      await this.db.outbox.filter((op) => op.in_flight === 0 && doomed.has(op.entity_id)).delete();
+      // Unsent edits to rows that no longer exist are pointless. Server calls (trash, restore) stay
+      // queued: the server must see the item enter the Trash before it can be purged.
+      await this.db.outbox.filter((op) => op.in_flight === 0 && op.kind === "upsert" && doomed.has(op.entity_id)).delete();
       await this.enqueueRpc("purge_trash_root", root, { p_user: this.userId, p_root: root, _attachment_paths: paths });
       return { attachmentPaths: paths };
     });
@@ -419,6 +426,29 @@ export class Repo {
   private async patchNote(id: string, patch: Partial<Note>): Promise<void> {
     const current = await this.db.notes.get(id);
     if (current) await this.db.notes.put({ ...current, ...patch });
+  }
+
+  /**
+   * Keep a copy of a note's text as its own note, right after the original. Used when the same note
+   * was edited on two devices, so neither version is lost.
+   */
+  async saveConflictedCopy(original: Note): Promise<Note> {
+    return this.tx(async () => {
+      const siblings = (await this.listNotes(original.folder_id)).filter((n) => n.id !== original.id);
+      const at = (await this.listNotes(original.folder_id)).findIndex((n) => n.id === original.id);
+      const now = this.iso();
+      const copy: Note = {
+        ...original, id: this.newId(), title: `${original.title} (conflicted copy)`.slice(0, 500), title_is_custom: true,
+        sort_key: keyForIndex(siblings, at < 0 ? undefined : at + 1), deleted_at: null, deleted_root_id: null,
+        created_at: now, updated_at: now, version: 0,
+      };
+      await this.db.notes.add(copy);
+      await this.enqueueUpsert("notes", copy.id, {
+        id: copy.id, user_id: copy.user_id, folder_id: copy.folder_id, title: copy.title, title_is_custom: true,
+        content: copy.content, content_text: copy.content_text, status: copy.status, sort_key: copy.sort_key, created_at: now,
+      }, null);
+      return copy;
+    });
   }
 
   private async requireLiveNote(id: string): Promise<Note> {

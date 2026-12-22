@@ -1,0 +1,8 @@
+{
+  "name": "notepad-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Real-browser checks (headless Chromium via @sparticuz/chromium). Run against a production build on port 3111.",
+  "scripts": { "test": "node e2e.mjs" },
+  "dependencies": { "@sparticuz/chromium": "latest", "puppeteer-core": "latest" }
+}
