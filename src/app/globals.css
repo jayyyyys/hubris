@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --color-desk: #f6f5f1;
+  --color-paper: #fbf3a4;
+  --color-rule: #e6d98a;
+  --color-margin: #e58f84;
+  --color-ink: #2b2a26;
+  --color-ink-soft: #6f6d64;
+  --color-danger: #b3261e;
+}
+
+:root {
+  /* One ruled-line step. Every block on a notepage uses a multiple of this so text sits on the lines. */
+  --line: 28px;
+  color-scheme: light;
+}
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--color-desk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: var(--line);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  /* Keep content clear of the notch, Dynamic Island, home indicator and landscape insets. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overscroll-behavior-y: none;
+}
+
+#app-root { min-height: 100dvh; }
+
+/* A sheet of yellow notepaper: ruled lines, a margin rule, soft shadow, rounded corners. */
+.paper {
+  position: relative;
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line) - 1px),
+    var(--color-rule) calc(var(--line) - 1px),
+    var(--color-rule) var(--line)
+  );
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(60 50 0 / 0.12), 0 8px 24px rgb(60 50 0 / 0.1);
+}
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 2.75rem;
+  width: 1px;
+  background: var(--color-margin);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.paper-body { padding: 0 1.25rem 0 3.5rem; }
+
+.field {
+  display: block;
+  width: 100%;
+  height: var(--line);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  line-height: var(--line);
+  outline: none;
+}
+.field::placeholder { color: color-mix(in srgb, var(--color-ink) 35%, transparent); }
+.field:focus-visible { box-shadow: 0 2px 0 0 var(--color-ink); }
+
+.btn {
+  height: calc(var(--line) + 8px);
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
